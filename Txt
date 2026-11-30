@@ -1,1 +1,7 @@
-<b>@{if(contains(toUpper(triggerOutputs()?['body/subject']), 'UPDATE'), concat('+', length(variables('newRows')), ' new Team 9 ATG items from UPDATE'), concat('ATG checklist: ', length(variables('newRows')), ' Team 9 items'))}</b><br>@{join(variables('newRows'), '<br>')}<br><a href="LINK_DO_LISTY">Open checklist</a>
+Hi All,
+
+As of [CHECK_TIME] on [CHECK_DATE], no eligible Cash Transactions Excel attachments matching the configured Outlook criteria have been found.
+
+As a result, no Cash Transactions reports have been generated for this run.
+
+We will check again for any new files later.
