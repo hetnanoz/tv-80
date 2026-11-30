@@ -1,23 +1,22 @@
-Dobrze, że pytasz, bo są tu dwie różne rzeczy:
-• W **Filter Query** zmień `ATGKey` na **`AtgKey`**, czyli dokładnie tak, jak nazywa się kolumna w liście (duże A, małe tg, duże K). SharePoint rozróżnia tu wielkość liter.
-• W wyrażeniu `items('Loop_Team_9_rows')?['atgKey']` zostaw małe **a**. To nazwa pola, którą zwraca skrypt, a nie kolumna w liście.
+Super. Teraz dokończ pętlę:
 
-Reszta wygląda dobrze. W **Check new row** jest znowu pusty drugi wiersz, więc go usuń.
+**1. True (pod Create checklist item):**
+**+** → **Append to array variable**, Rename → **Add to newRows**
+• Name: `newRows`
+• Value przez fx:
+`concat(items('Loop_Team_9_rows')?['fundsNo'], ' – ', items('Loop_Team_9_rows')?['fundsName'], ' (', items('Loop_Team_9_rows')?['event'], ', Process-Day ', formatDateTime(items('Loop_Team_9_rows')?['processDay'], 'dd.MM.yyyy'), ')')`
 
-**Następny krok, gałąź True w Check new row:**
-**+** → **Create item** (SharePoint), Rename → **Create checklist item**. Site: BSO FA, List: ATG Checklist T9. Pojawią się pola kolumn i każde wypełnij przez fx:
+**2. False w Check new row** (wiersz już istnieje):
+**+** → **Condition**, Rename → **Check needs update**. Kliknij „…” albo przełącz na **Edit in advanced mode** i wklej:
+`@or(not(equals(convertFromUtc(first(outputs('Find_existing_item')?['body/value'])?['NavDate'], 'W. Europe Standard Time', 'yyyy-MM-dd'), items('Loop_Team_9_rows')?['navDate'])), and(equals(first(outputs('Find_existing_item')?['body/value'])?['TeamSource']?['Value'], 'Color'), equals(items('Loop_Team_9_rows')?['teamSource'], 'Column')))`
+
+**3. True w Check needs update:**
+**+** → **Update item** (SharePoint), Rename → **Update checklist item**, Site: BSO FA, List: ATG Checklist T9. Pola przez fx:
+• Id: `first(outputs('Find_existing_item')?['body/value'])?['ID']`
 • Title: `items('Loop_Team_9_rows')?['fundsNo']`
-• AtgKey: `items('Loop_Team_9_rows')?['atgKey']`
-• ProcessDay: `concat(items('Loop_Team_9_rows')?['processDay'], 'T12:00:00Z')`
-• NavDate: `if(empty(items('Loop_Team_9_rows')?['navDate']), null, concat(items('Loop_Team_9_rows')?['navDate'], 'T12:00:00Z'))`
-• FundsName: `items('Loop_Team_9_rows')?['fundsName']`
-• FundCat: `items('Loop_Team_9_rows')?['fundCat']`
-• KVG: `items('Loop_Team_9_rows')?['kvg']`
-• AtgEvent: `items('Loop_Team_9_rows')?['event']`
+• NavDate: `concat(items('Loop_Team_9_rows')?['navDate'], 'T12:00:00Z')`
 • TeamSource Value: `items('Loop_Team_9_rows')?['teamSource']`
-• RowColor: `items('Loop_Team_9_rows')?['rowColor']`
-• FirstSeenAt: `utcNow()`
-• SourceSubject: `triggerOutputs()?['body/subject']`
-• FromUpdate: `contains(toUpper(triggerOutputs()?['body/subject']), 'UPDATE')`
+• Comment:
+`concat(coalesce(first(outputs('Find_existing_item')?['body/value'])?['Comment'], ''), ' | ', formatDateTime(convertFromUtc(utcNow(), 'W. Europe Standard Time'), 'dd.MM HH:mm'), ' updated from email: ', triggerOutputs()?['body/subject'])`
 
-Pozostałe pola (Booked, Doer itd.) zostaw puste. Niektóre z nich mogą być schowane w Advanced parameters, wtedy kliknij **Show all**.
+Pozostałe pola zostaw puste, a gałąź False zostaw pustą. Wyślij screena, kiedy skończysz.
