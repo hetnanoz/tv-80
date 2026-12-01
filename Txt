@@ -1,1 +1,25 @@
-or(not(equals(formatDateTime(first(outputs('Find_existing_item')?['body/value'])?['NavDate'], 'yyyy-MM-dd'), items('Loop_Team_9_rows')?['navDate'])), and(equals(first(outputs('Find_existing_item')?['body/value'])?['TeamSource']?['Value'], 'Color'), equals(items('Loop_Team_9_rows')?['teamSource'], 'Column')))
+Jasne, krótko. Wszystko w **Check any new rows → True**.
+
+**Krok 2.** Usuń starą akcję **Notify new rows** (⋮ → Delete).
+
+**Krok 3.** W True dodaj **Select** (Data Operation), nazwa `Build table rows`.
+- **From** – fx: `variables('newRows')`
+- **Map**, 3 wiersze (klucz zwykłym tekstem po lewej):
+  - `type` → zwykły tekst: `TableRow`
+  - `style` → fx: `if(equals(item()?['teamSource'], 'Color'), 'warning', 'good')`
+  - `cells` → fx:
+```
+createArray(setProperty(json('{"type":"TableCell"}'), 'items', createArray(setProperty(json('{"type":"TextBlock","wrap":true}'), 'text', item()?['fundsNo']))), setProperty(json('{"type":"TableCell"}'), 'items', createArray(setProperty(json('{"type":"TextBlock","wrap":true}'), 'text', item()?['fundsName']))), setProperty(json('{"type":"TableCell"}'), 'items', createArray(setProperty(json('{"type":"TextBlock","wrap":true}'), 'text', item()?['fundCat']))), setProperty(json('{"type":"TableCell"}'), 'items', createArray(setProperty(json('{"type":"TextBlock","wrap":true}'), 'text', item()?['kvg']))), setProperty(json('{"type":"TableCell"}'), 'items', createArray(setProperty(json('{"type":"TextBlock","wrap":true}'), 'text', item()?['event']))), setProperty(json('{"type":"TableCell"}'), 'items', createArray(setProperty(json('{"type":"TextBlock","wrap":true}'), 'text', formatDateTime(item()?['processDay'], 'dd.MM.yyyy')))), setProperty(json('{"type":"TableCell"}'), 'items', createArray(setProperty(json('{"type":"TextBlock","wrap":true}'), 'text', if(empty(item()?['navDate']), '', formatDateTime(item()?['navDate'], 'dd.MM.yyyy'))))))
+```
+
+**Krok 4.** Pod nim dodaj **Compose** (Data Operation), nazwa `Build card rows`.
+- **Inputs** – fx:
+```
+union(createArray(json('{"type":"TableRow","style":"accent","cells":[{"type":"TableCell","items":[{"type":"TextBlock","text":"Funds-No","weight":"Bolder","wrap":true}]},{"type":"TableCell","items":[{"type":"TextBlock","text":"Funds-Name","weight":"Bolder","wrap":true}]},{"type":"TableCell","items":[{"type":"TextBlock","text":"Fund Cat.","weight":"Bolder","wrap":true}]},{"type":"TableCell","items":[{"type":"TextBlock","text":"KVG","weight":"Bolder","wrap":true}]},{"type":"TableCell","items":[{"type":"TextBlock","text":"Event","weight":"Bolder","wrap":true}]},{"type":"TableCell","items":[{"type":"TextBlock","text":"Process-Day","weight":"Bolder","wrap":true}]},{"type":"TableCell","items":[{"type":"TextBlock","text":"NAV Date","weight":"Bolder","wrap":true}]}]}')), body('Build_table_rows'))
+```
+
+**Krok 5.** Pod nim dodaj **Post card in a chat or channel** (Microsoft Teams), nazwa `Notify new rows`.
+- Post as: **Flow bot**, Post in: **Group chat**, Group chat: **ATG Team 9**
+- **Adaptive Card** – BEZ fx, wklej zwykłym tekstem całość z pliku `ATG_Flow_wyrazenia.md`, sekcja „Notify new rows” (blok zaczynający się od `{ "type": "AdaptiveCard"`). Wstawki `@{...}` same zamienią się w wyrażenia.
+
+Na koniec Save, usuń 1–2 wiersze z listy i Resubmit.
