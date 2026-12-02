@@ -1,30 +1,15 @@
-Da się, w tym samym flow **ATG – Sign-off**. Zwykłe **Update item** nie umie wyczyścić pola osoby, dlatego użyjemy akcji **Send an HTTP request to SharePoint**.
+Teraz alert o 16:00 dla pozycji bez decyzji Doera. Zaczynamy od **ATG – 16:00 check**, a 15:00 zrobimy potem jako jego kopię.
 
-**Krok 1. Trigger** → **Settings** → **Trigger conditions**: usuń obecny warunek (X) i dodaj nowy, zwykłym tekstem:
-```
-@or(and(or(equals(triggerBody()?['Booked'], true), equals(triggerBody()?['NotReceived16'], true)), empty(triggerBody()?['Doer'])), and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker'])), and(not(equals(triggerBody()?['Booked'], true)), not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['Doer']))), and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker']))))
-```
+**Krok 1.** **Create** → **Scheduled cloud flow**, nazwa `ATG – 16:00 check`, potem **Create**. Kliknij trigger i zmień jego nazwę na `Daily 16:00`.
+- **Interval** 1, **Frequency** Week
+- **Time zone:** (UTC+01:00) Amsterdam, Berlin…
+- **On these days:** Mon–Fri
+- **At these hours:** 16, **At these minutes:** 0
 
-**Krok 2.** Na samym dole flow (pod **Check Checker sign-off**, poza ramką) dodaj **Condition** `Check Doer removed`. Lewe pole przez fx:
-`and(not(equals(triggerBody()?['Booked'], true)), not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['Doer'])))`
-Operator **is equal to**, prawe pole przez fx: `true`.
+**Krok 2.** Pod triggerem dodaj SharePoint **Get items** o nazwie `Get open items`. Site: BSO FA, List: **ATG Checklist T9**.
+**Filter Query** (w **Advanced parameters**) wpisz w trzech kawałkach:
+- zwykłym tekstem: `Booked eq 0 and NotReceived16 eq 0 and ProcessDay lt '`
+- przez fx: `convertToUtc(formatDateTime(convertFromUtc(utcNow(), 'W. Europe Standard Time'), 'yyyy-MM-dd'), 'W. Europe Standard Time')`
+- zwykłym tekstem: `'`
 
-W **True** dodaj SharePoint **Send an HTTP request to SharePoint** o nazwie `Clear Doer`:
-- **Site Address:** BSO FA, **Method:** POST
-- **Uri:** zwykłym tekstem `_api/web/lists/GetByTitle('ATG Checklist T9')/items(`, potem przez fx `triggerBody()?['ID']`, potem zwykłym tekstem `)/ValidateUpdateListItem`
-- **Headers:** key `Content-Type`, value `application/json;odata=nometadata`
-- **Body**, zwykłym tekstem:
-```
-{"formValues":[{"FieldName":"Doer","FieldValue":""},{"FieldName":"BookedAt","FieldValue":""}],"bNewDocumentUpdate":false}
-```
-
-**Krok 3.** Pod nim (poza ramką) dodaj **Condition** `Check Checker removed`. Lewe pole przez fx:
-`and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker'])))`
-Operator **is equal to**, prawe pole przez fx: `true`.
-
-W **True** dodaj tę samą akcję HTTP o nazwie `Clear Checker`, tylko z takim **Body**:
-```
-{"formValues":[{"FieldName":"Checker","FieldValue":""},{"FieldName":"CheckedAt","FieldValue":""}],"bNewDocumentUpdate":false}
-```
-
-Zapisz (**Save**) i przetestuj: odznacz Booked, a po około minucie Doer i BookedAt powinny być puste. Jeśli wyskoczy błąd, wrzuć screena.
+Daj znać, jak skończysz, to podam pętlę z flagą Open16 i wiadomością na Teams.
