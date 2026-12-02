@@ -1,1 +1,1 @@
-=IF([Checked],"Done",IF(OR([Booked],[NotReceived16]),"To check","To book"))
+if(contains(coalesce(triggerBody()?['Comment'], ''), 'Checker must be'), triggerBody()?['Comment'], concat(coalesce(triggerBody()?['Comment'], ''), ' | Checker must be a different person than the Doer and can only sign after the Doer decision.'))
