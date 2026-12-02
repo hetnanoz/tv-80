@@ -1,14 +1,1 @@
-Racja, filtr opiera się na Doerze, a flow nie czyści Doera po odznaczeniu Booked. Zrobimy to pewniej, kolumną **Stage**.
-
-**1. Nowa kolumna:** **+ Add column** → **See all column types** → **Calculated**, nazwa `Stage`, formuła:
-```
 =IF([Checked],"Done",IF(OR([Booked],[NotReceived16]),"To check","To book"))
-```
-**The data type returned**: Single line of text → OK.
-
-**2. Filtry widoków** (Edit current view → Filter, usuń stare warunki):
-- **To check**: Stage **is equal to** `To check`
-- **Done**: Stage **is equal to** `Done`
-- **To book**: Stage **is equal to** `To book` **And** ProcessDay **is less than** `[Today]`
-
-Po odznaczeniu Booked wiersz od razu wróci do To book. Doer i BookedAt zostaną wpisane jako ślad, kto zaznaczył pierwszy. Przy ponownym zaznaczeniu flow ich nie nadpisze.
