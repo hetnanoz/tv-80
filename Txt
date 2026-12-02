@@ -1,1 +1,1 @@
-@or(and(or(equals(triggerBody()?['Booked'], true), equals(triggerBody()?['NotReceived16'], true)), empty(triggerBody()?['Doer'])), and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker'])))
+and(or(equals(triggerBody()?['Booked'], true), equals(triggerBody()?['NotReceived16'], true)), empty(triggerBody()?['Doer']))
