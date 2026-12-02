@@ -1,1 +1,11 @@
-and(or(equals(triggerBody()?['Booked'], true), equals(triggerBody()?['NotReceived16'], true)), empty(triggerBody()?['Doer']))
+Prawie dobrze, ale uwaga: **Show all** dodał pola z domyślnymi wartościami (**TeamSource Value** = Column, **FromUpdate**, **Booked**, **NotReceived16**, **Checked**, **Open16** = No). One nadpisałyby listę, np. Booked wróciłby na No. Usuń każde z nich niebieskim **X** po prawej. Zostają tylko: **Id**, **Funds-No**, **Doer Claims**, **BookedAt**. Potem Save.
+
+**Krok 4.** Pod całym **Check Doer sign-off** (dolny ➕, poza ramką) dodaj **Condition** `Check Checker sign-off`. Lewe pole fx:
+`and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker']))`
+Operator **is equal to**, prawe pole fx `true`.
+
+**Krok 5.** W jego **True** dodaj **Condition** `Check four-eyes violated`. Lewe pole fx:
+`or(empty(triggerBody()?['Doer']), equals(toLower(triggerBody()?['Editor']?['Email']), toLower(triggerBody()?['Doer']?['Email'])))`
+**is equal to**, prawe fx `true`.
+
+Daj znać, to podam dwie ostatnie akcje (Revert Checked i Sign Checker).
