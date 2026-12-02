@@ -1,1 +1,1 @@
-concat('⚠ ', items('Loop_open_items')?['Title'], ' ', items('Loop_open_items')?['FundsName'], ': ATG not received (Process-Day ', formatDateTime(items('Loop_open_items')?['ProcessDay'], 'dd.MM.yy'), '). Please check that everything is OK.')
+=IF([Checked],"Done",IF(OR([Booked],[NotReceived16]),"To check",IF([Open16],"Not booked","To book")))
