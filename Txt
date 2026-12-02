@@ -1,1 +1,30 @@
-if(contains(coalesce(triggerBody()?['Comment'], ''), 'Checker must be'), triggerBody()?['Comment'], concat(coalesce(triggerBody()?['Comment'], ''), ' | Checker must be a different person than the Doer and can only sign after the Doer decision.'))
+Da się, w tym samym flow **ATG – Sign-off**. Zwykłe **Update item** nie umie wyczyścić pola osoby, dlatego użyjemy akcji **Send an HTTP request to SharePoint**.
+
+**Krok 1. Trigger** → **Settings** → **Trigger conditions**: usuń obecny warunek (X) i dodaj nowy, zwykłym tekstem:
+```
+@or(and(or(equals(triggerBody()?['Booked'], true), equals(triggerBody()?['NotReceived16'], true)), empty(triggerBody()?['Doer'])), and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker'])), and(not(equals(triggerBody()?['Booked'], true)), not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['Doer']))), and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker']))))
+```
+
+**Krok 2.** Na samym dole flow (pod **Check Checker sign-off**, poza ramką) dodaj **Condition** `Check Doer removed`. Lewe pole przez fx:
+`and(not(equals(triggerBody()?['Booked'], true)), not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['Doer'])))`
+Operator **is equal to**, prawe pole przez fx: `true`.
+
+W **True** dodaj SharePoint **Send an HTTP request to SharePoint** o nazwie `Clear Doer`:
+- **Site Address:** BSO FA, **Method:** POST
+- **Uri:** zwykłym tekstem `_api/web/lists/GetByTitle('ATG Checklist T9')/items(`, potem przez fx `triggerBody()?['ID']`, potem zwykłym tekstem `)/ValidateUpdateListItem`
+- **Headers:** key `Content-Type`, value `application/json;odata=nometadata`
+- **Body**, zwykłym tekstem:
+```
+{"formValues":[{"FieldName":"Doer","FieldValue":""},{"FieldName":"BookedAt","FieldValue":""}],"bNewDocumentUpdate":false}
+```
+
+**Krok 3.** Pod nim (poza ramką) dodaj **Condition** `Check Checker removed`. Lewe pole przez fx:
+`and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker'])))`
+Operator **is equal to**, prawe pole przez fx: `true`.
+
+W **True** dodaj tę samą akcję HTTP o nazwie `Clear Checker`, tylko z takim **Body**:
+```
+{"formValues":[{"FieldName":"Checker","FieldValue":""},{"FieldName":"CheckedAt","FieldValue":""}],"bNewDocumentUpdate":false}
+```
+
+Zapisz (**Save**) i przetestuj: odznacz Booked, a po około minucie Doer i BookedAt powinny być puste. Jeśli wyskoczy błąd, wrzuć screena.
