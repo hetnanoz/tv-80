@@ -1,9 +1,13 @@
-Kolumny są, tylko w zwykłym widoku Yes/No bez wartości wyglądają na puste. Doer i Checker się nie zaznacza, flow wpisze je sam. Ludzie zaznaczają tylko **Booked**, **NotReceived16** i **Checked**.
+To przez JSON: w **NotReceived16** i **Checked** zostało `Booked`, więc wszystkie trzy kolumny pokazują i przełączają Booked. Popraw tak:
 
-**Najprościej:** kliknij **Edit in grid view** u góry. Wtedy przy Booked i Checked są checkboxy. Zaznacz Booked przy FS2945, wyjdź z grida (**Exit grid view**) i po ok. minucie odśwież. W kolumnie Doer powinieneś być Ty.
+**NotReceived16** → Format this column → Advanced mode, wklej:
+```
+{"$schema":"https://developer.microsoft.com/json-schemas/sp/v2/column-formatting.schema.json","elmType":"div","style":{"cursor":"pointer","font-size":"18px"},"txtContent":"=if([$NotReceived16]==true,'☑','☐')","customRowAction":{"action":"setValue","actionInput":{"NotReceived16":"=if([$NotReceived16]==true,'false','true')"}}}
+```
+**Checked** → to samo:
+```
+{"$schema":"https://developer.microsoft.com/json-schemas/sp/v2/column-formatting.schema.json","elmType":"div","style":{"cursor":"pointer","font-size":"18px"},"txtContent":"=if([$Checked]==true,'☑','☐')","customRowAction":{"action":"setValue","actionInput":{"Checked":"=if([$Checked]==true,'false','true')"}}}
+```
+Potem odznacz FS2951 i zaznacz tylko Booked. Po minucie powinien wpisać się Doer.
 
-**Jeśli chcesz klikalne checkboxy w zwykłym widoku:** nagłówek **Booked** → **Column settings** → **Format this column** → **Advanced mode**, wklej zwykłym tekstem:
-```
-{"$schema":"https://developer.microsoft.com/json-schemas/sp/v2/column-formatting.schema.json","elmType":"div","style":{"cursor":"pointer","font-size":"18px"},"txtContent":"=if([$Booked]==true,'☑','☐')","customRowAction":{"action":"setValue","actionInput":{"Booked":"=if([$Booked]==true,'false','true')"}}}
-```
-Save. Dla **Checked** i **NotReceived16** to samo, tylko zamień 3× `Booked` na nazwę kolumny.
+**Szerokości:** przeciągnij krawędź nagłówka kolumny myszką. SharePoint to zapamiętuje, ale tylko u Ciebie w przeglądarce. Stałej szerokości dla wszystkich ustawić się nie da. Kolumny, których zespół nie potrzebuje (np. **BookedAt**, **CheckedAt**, **Open16**), możesz ukryć w widoku **To book**: nagłówek → **Column settings** → **Hide this column**.
