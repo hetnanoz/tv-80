@@ -1,11 +1,16 @@
-Prawie dobrze, ale uwaga: **Show all** dodał pola z domyślnymi wartościami (**TeamSource Value** = Column, **FromUpdate**, **Booked**, **NotReceived16**, **Checked**, **Open16** = No). One nadpisałyby listę, np. Booked wróciłby na No. Usuń każde z nich niebieskim **X** po prawej. Zostają tylko: **Id**, **Funds-No**, **Doer Claims**, **BookedAt**. Potem Save.
+Struktura jest idealna 👍 Ostatnie dwie akcje, obie w **Check four-eyes violated**. Nie używaj **Show all**, tylko dodaj pola z listy **Advanced parameters**.
 
-**Krok 4.** Pod całym **Check Doer sign-off** (dolny ➕, poza ramką) dodaj **Condition** `Check Checker sign-off`. Lewe pole fx:
-`and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker']))`
-Operator **is equal to**, prawe pole fx `true`.
+**Krok 6. True** → SharePoint **Update item** `Revert Checked`
+- Site: BSO FA, List: **ATG Checklist T9**
+- **Id**: fx `triggerBody()?['ID']`
+- **Funds-No**: fx `triggerBody()?['Title']`
+- **Checked**: wybierz z listy **No**
+- **Comment**: fx
+`concat(coalesce(triggerBody()?['Comment'], ''), ' | Checker must be a different person than the Doer and can only sign after the Doer decision.')`
 
-**Krok 5.** W jego **True** dodaj **Condition** `Check four-eyes violated`. Lewe pole fx:
-`or(empty(triggerBody()?['Doer']), equals(toLower(triggerBody()?['Editor']?['Email']), toLower(triggerBody()?['Doer']?['Email'])))`
-**is equal to**, prawe fx `true`.
+**Krok 7. False** → SharePoint **Update item** `Sign Checker`
+- Site, List, **Id**, **Funds-No** jak wyżej
+- **Checker Claims**: fx `triggerBody()?['Editor']?['Claims']`
+- **CheckedAt**: fx `utcNow()`
 
-Daj znać, to podam dwie ostatnie akcje (Revert Checked i Sign Checker).
+Save, a potem test: zaznacz Booked na jednym wierszu listy i sprawdź, czy wpisał się Doer.
