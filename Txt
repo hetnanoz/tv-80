@@ -1,16 +1,9 @@
-Struktura jest idealna 👍 Ostatnie dwie akcje, obie w **Check four-eyes violated**. Nie używaj **Show all**, tylko dodaj pola z listy **Advanced parameters**.
+Kolumny są, tylko w zwykłym widoku Yes/No bez wartości wyglądają na puste. Doer i Checker się nie zaznacza, flow wpisze je sam. Ludzie zaznaczają tylko **Booked**, **NotReceived16** i **Checked**.
 
-**Krok 6. True** → SharePoint **Update item** `Revert Checked`
-- Site: BSO FA, List: **ATG Checklist T9**
-- **Id**: fx `triggerBody()?['ID']`
-- **Funds-No**: fx `triggerBody()?['Title']`
-- **Checked**: wybierz z listy **No**
-- **Comment**: fx
-`concat(coalesce(triggerBody()?['Comment'], ''), ' | Checker must be a different person than the Doer and can only sign after the Doer decision.')`
+**Najprościej:** kliknij **Edit in grid view** u góry. Wtedy przy Booked i Checked są checkboxy. Zaznacz Booked przy FS2945, wyjdź z grida (**Exit grid view**) i po ok. minucie odśwież. W kolumnie Doer powinieneś być Ty.
 
-**Krok 7. False** → SharePoint **Update item** `Sign Checker`
-- Site, List, **Id**, **Funds-No** jak wyżej
-- **Checker Claims**: fx `triggerBody()?['Editor']?['Claims']`
-- **CheckedAt**: fx `utcNow()`
-
-Save, a potem test: zaznacz Booked na jednym wierszu listy i sprawdź, czy wpisał się Doer.
+**Jeśli chcesz klikalne checkboxy w zwykłym widoku:** nagłówek **Booked** → **Column settings** → **Format this column** → **Advanced mode**, wklej zwykłym tekstem:
+```
+{"$schema":"https://developer.microsoft.com/json-schemas/sp/v2/column-formatting.schema.json","elmType":"div","style":{"cursor":"pointer","font-size":"18px"},"txtContent":"=if([$Booked]==true,'☑','☐')","customRowAction":{"action":"setValue","actionInput":{"Booked":"=if([$Booked]==true,'false','true')"}}}
+```
+Save. Dla **Checked** i **NotReceived16** to samo, tylko zamień 3× `Booked` na nazwę kolumny.
