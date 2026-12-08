@@ -1,116 +1,42 @@
-Poniżej cała przebudowa. Zanim zaczniesz, jedna korekta do tego, co pisałem wcześniej.
+Struktura jest dobra. Get root ma poprawną nazwę, a zbędne akcje zniknęły. Jeśli For each folder ma wejście createArray('run'), For each email ma body('Unseen_emails') i obie pętle mają Concurrency 1, przejdź do kroku 4.
 
-Korekta. Opcja B rzeczywiście wysyła do Outlooka najmniej zapytań, ale flow przegląda teraz każdy nowy mail z załącznikiem w całej skrzynce. To dwie akcje na mail, czyli przy kilkuset mailach dziennie około 1000–1500 akcji dziennie na team. Przy obecnej liczbie teamów mieścimy się w limicie, ale przy kolejnych trzeba patrzeć na historię przebiegów. Gdyby limity zaczęły się kończyć, następnym krokiem będzie opcja C (kategorie w Outlooku).
+Uprościłem krok 4, żeby nie trzeba było niczego przeciągać. Wszystkie nowe akcje wstawiasz przez + między For each email a Rule candidates, każdą pod poprzednią.
 
-Reguły z samymi ID folderów (Team 9, Team 10) działają po przebudowie tak samo jak teraz. Dochodzą dwie nowe możliwości w SourceFolder:
-
-• sub: + ID folderu: folder razem ze wszystkimi podfolderami,
-• *: cała skrzynka.
-
-0. Przygotowanie
-
-1. Kliknij Turn off, potem Edit.
-2. Pomocniczo zrób kopię zapasową: … → Save As → nazwa Mail_Routing_Router BACKUP. Kopia zostaje wyłączona. Jeśli coś pójdzie nie tak, wrócisz do niej.
-
-1. Zmienne (na samej górze, poza pętlami)
-
-Pod Run start, nad Get config, dodaj dwie akcje Initialize variable:
-
-• Name vChain, Type Array, Value []
-• Name vCurrent, Type String, Value: puste
-
-2. Pobranie nowych maili ze skrzynki (w For each team, pod Logged ids)
-
-a) Send an HTTP request (Office 365 Outlook), nazwa Get_root
-
-• Method GET, URI (fx):
-concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/mailFolders/msgfolderroot?$select=id')
-
-b) Send an HTTP request, nazwa Search_mailbox
-
-• Method GET, URI (fx):
-concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/messages?$filter=receivedDateTime%20ge%20', formatDateTime(outputs('Since'), 'yyyy-MM-ddTHH:mm:ssZ'), '%20and%20hasAttachments%20eq%20true&$select=id,internetMessageId,subject,from,receivedDateTime,parentFolderId&$top=500')
-
-c) Select, nazwa Mailbox_emails
-
-• From (fx): body('Search_mailbox')?['value']
-• Map w zwykłym trybie (klucz zwykłym tekstem, wartość przez fx):
-Klucz	Wartość (fx)
-id	item()?['id']
-internetMessageId	item()?['internetMessageId']
-subject	item()?['subject']
-from	item()?['from']?['emailAddress']?['address']
-receivedDateTime	item()?['receivedDateTime']
-parentFolderId	item()?['parentFolderId']
-
-d) Filter array, nazwa Unseen_emails
-
-• From (fx): body('Mailbox_emails')
-• Edit in advanced mode:
-@not(contains(body('Logged_ids'), item()?['internetMessageId']))
-
-3. Przeniesienie pętli maili
-
-1. Złap za nagłówek pętlę For each email (wewnątrz For each folder) i przeciągnij ją pod Unseen emails, poza For each folder.
-2. W For each email zmień input (fx): body('Unseen_emails')
-3. For each email → Settings → Concurrency control: On, Degree of parallelism: 1. To konieczne, bo używamy zmiennych.
-4. Usuń pustą już pętlę For each folder (razem z Get emails i New emails w środku), a potem także Folder list, Unique folders i Valid folders.
-
-4. Wnętrze For each email (na samej górze, nad Rule candidates)
-
-a) Filter array, nazwa Pre_candidates. Sprawdza nadawcę i temat, bez folderu.
+4.1 Filter array: Pre_candidates
 
 • From (fx): body('Get_rules')?['value']
-• Edit in advanced mode:
+• Kliknij Edit in advanced mode i wklej (razem z @):
 @and(not(equals(item()?['TestMode'], true)), or(empty(item()?['SenderValue']), and(equals(item()?['SenderMatchType']?['Value'], 'Equals'), equals(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'Contains'), contains(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'StartsWith'), startsWith(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'EndsWith'), endsWith(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'Domain'), endsWith(toLower(coalesce(items('For_each_email')?['from'], '')), concat('@', toLower(trim(coalesce(item()?['SenderValue'], '')))))), and(equals(item()?['SenderMatchType']?['Value'], 'AnyOf'), or(and(not(empty(trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))))), and(equals(item()?['SenderMatchType']?['Value'], 'AllOf'), and(contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), ''))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), ''))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))))), or(empty(item()?['SubjectValue']), and(equals(item()?['SubjectMatchType']?['Value'], 'Equals'), equals(toLower(trim(coalesce(items('For_each_email')?['subject'], ''))), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'Contains'), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'StartsWith'), startsWith(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'EndsWith'), endsWith(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'AnyOf'), or(and(not(empty(trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))))), and(equals(item()?['SubjectMatchType']?['Value'], 'AllOf'), and(contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), ''))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), ''))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))))))
 
-b) Condition, nazwa Has_pre_match
+4.2 Condition: Needs_walk
+Lewe pole (fx) wpisz contains(string(body('Pre_candidates')), 'sub:'), operator ustaw na is equal to, a w prawym polu wpisz true.
+Gałąź False zostaw pustą. W gałęzi True dodaj kolejno:
 
-• lewa strona (fx): length(body('Pre_candidates')), operator is greater than, prawa strona 0
-• Gałąź False zostaw pustą.
-• Przeciągnij Rule candidates i Has match do gałęzi True.
-
-c) W True, nad Rule candidates, dodaj po kolei:
-
-1. Set variable vChain, Value (fx): json('[]')
-2. Set variable vCurrent, Value (fx): items('For_each_email')?['parentFolderId']
-3. Condition Needs_walk: lewa strona (fx) contains(string(body('Pre_candidates')), 'sub:'), is equal to, prawa strona (fx) true. Gałąź False zostaw pustą.
-   ◦ W gałęzi True dodaj Do until o nazwie Walk_folders:
-     ▸ Warunek: lewa strona (fx) or(empty(variables('vCurrent')), equals(variables('vCurrent'), body('Get_root')?['id'])), is equal to, prawa strona (fx) true.
-     ▸ W ustawieniach pętli (Count / Limit) ustaw 10.
-     ▸ W środku dodaj po kolei:
-       1. Append to array variable vChain, Value (fx): variables('vCurrent')
-       2. Send an HTTP request Get_folder, GET, URI (fx):
+1. Set variable: Name vChain, Value (fx) json('[]')
+2. Set variable: Name vCurrent, Value (fx) items('For_each_email')?['parentFolderId']
+3. Dodaj Do until i nazwij go Walk_folders:
+   ◦ Loop until: lewe pole (fx) or(empty(variables('vCurrent')), equals(variables('vCurrent'), body('Get_root')?['id'])), operator is equal to, prawe pole true
+   ◦ Limit Count: 10
+   ◦ Wewnątrz Do until dodaj kolejno:
+     ▸ Append to array variable: Name vChain, Value (fx) variables('vCurrent')
+     ▸ Send an HTTP request (Office 365 Outlook): nazwa Get_folder, Method GET, URI (fx):
 concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/mailFolders/', variables('vCurrent'), '?$select=id,parentFolderId')
-       3. Set variable vCurrent, Value (fx): body('Get_folder')?['parentFolderId']
-4. Pod Needs_walk (poza nim) dodaj Select Chain_sub:
-   ◦ From (fx): variables('vChain')
-   ◦ Map w trybie tekstowym (fx): concat('sub:', item())
-5. Compose Folder_keys (fx):
-union(createArray('*', items('For_each_email')?['parentFolderId']), body('Chain_sub'))
+     ▸ Set variable: Name vCurrent, Value (fx) body('Get_folder')?['parentFolderId']
 
-d) Rule candidates: zmień źródło i warunek
+4.3 Compose: Folder_keys
+Tę akcję dodajesz pod Needs_walk, już poza warunkiem. Inputs (fx):
 
-• From (fx): body('Pre_candidates')
-• Edit in advanced mode: usuń stare wyrażenie i wklej:
+union(createArray('*', items('For_each_email')?['parentFolderId']), split(concat('sub:', join(variables('vChain'), ';sub:')), ';'))
+
+To wyrażenie zastępuje dawne Chain_sub, więc masz o jedną akcję mniej.
+
+4.4 Rule candidates: wersja docelowa
+
+• From: usuń obecne wyrażenie i wpisz (fx) body('Pre_candidates')
+• Kliknij Edit in advanced mode i zamiast equals(1,1) wklej:
 @greater(length(intersection(split(replace(replace(coalesce(item()?['SourceFolder'], ''), 'Id::', ''), ' ', ''), ';'), outputs('Folder_keys'))), 0)
 
-Has match i wszystko pod nim zostaje bez zmian. Kliknij Save.
+5. Save i test
+Kliknij Save i, jeśli wyskoczą błędy albo ostrzeżenia, zrób zdjęcie. Potem uruchom Test i sprawdź, czy maile Team 9 i Team 10 dalej się zapisują.
 
-5. Test na istniejących regułach (przed Team 5)
-
-1. Kliknij Test → Run flow.
-2. Sprawdź, czy przebieg jest zielony i czy zapisują się nowe pliki dla Team 9 i Team 10. To potwierdzi, że ID folderów z reguł zgadzają się z ID, które widzi flow.
-3. Jeśli przebieg przejdzie, ale reguły Team 9 przestaną cokolwiek łapać, wyślij zdjęcie wyjścia z Search_mailbox (pole parentFolderId) oraz wartości SourceFolder z jednej reguły. Porównam formaty ID.
-
-6. Team 5
-
-1. Dodaj opcję Team 5 w kolumnie Team.
-2. Dodaj wiersz Config dla FA5: mailbox frankfurt.fa5@bnpparibas.com, LastRunUtc 2026-12-01T00:00:00Z.
-3. Sprawdź, czy masz dostęp do skrzynki FA5.
-4. ID folderów INKA, Ampega (F802) i Universal (F506 & F509) pobierz tymczasowym flow, tak jak wcześniej (w pickerze wybierasz folder nadrzędny).
-5. Załóż trzy reguły według tabeli z poprzedniej wiadomości, z SourceFolder w postaci sub: + ID, np. sub:Id::AAMk…=.
-
-Na koniec Test → Run flow, a gdy wszystko się zgadza, Turn on.
-
-Rób zdjęcia w kluczowych miejscach: po kroku 3 (czy pętla jest poza For each folder) i po kroku 4c (struktura Needs_walk i Do until). To dwa miejsca, w których najłatwiej o pomyłkę.
+Jeśli któryś mail nie zostanie zapisany, zrób w historii uruchomienia zdjęcie dwóch rzeczy: Outputs akcji Folder_keys oraz SourceFolder z tej reguły. Na tej podstawie sprawdzę, czy format ID z Graph jest zgodny z ID w liście reguł.
