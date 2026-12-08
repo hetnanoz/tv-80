@@ -1,1 +1,69 @@
-concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/messages?$search=%22subject:ATG%20AND%20%28from:frankfurt.fa2@bnpparibas.com%20OR%20from:fax.fa.5108@bnpparibas.com%29%20AND%20hasattachments:true%20AND%20received%3E%3D', formatDateTime(outputs('Since'), 'yyyy-MM-dd'), '%22&$select=id,internetMessageId,subject,from,receivedDateTime,parentFolderId&$top=250')
+Flow backfill robisz raz. Przy kolejnych teamach zmieniasz w nim tylko 3 pola na górze.
+
+0. Najpierw
+
+• Reguły Team 5 (INKA, Ampega, UI BVK) są gotowe, z nadawcami i z odznaczonym TestMode.
+• W Config jest wiersz Team 5 z LastRunUtc = 2026-12-01T00:00:00Z.
+
+1. Kopia flow
+My flows → przy Mail_Routing_Router (Team 9) kliknij ⋮ → Save As, nazwij kopię MailRouting_Backfill i kliknij Save. Otwórz ją w edycji. Nie włączaj jej (Turn on), będziesz ją uruchamiać tylko ręcznie.
+
+2. Ustawienia na górze flow (pod Initialize vCurrent, przed Get_config)
+
+Akcja	Tytuł	Ustawienia
+Initialize variable	Init_vNext	Name vNext, Type String, Value puste
+Initialize variable	Init_vMails	Name vMails, Type Array, Value []
+Compose	Backfill_team	Inputs: Team 5
+Compose	Backfill_from	Inputs: 2026-09-01
+Compose	Backfill_query	Inputs: tekst poniżej
+
+Backfill_query:
+
+subject:ATG AND (from:frankfurt.fa2@bnpparibas.com OR from:fax.fa.5108@bnpparibas.com) AND hasattachments:true
+
+3. Get_config
+W polu Filter Query usuń obecną wartość i wpisz przez fx:
+
+concat('Title eq ''', outputs('Backfill_team'), '''')
+
+4. Since
+W polu Inputs usuń wyrażenie i wpisz przez fx:
+
+concat(outputs('Backfill_from'), 'T00:00:00Z')
+
+5. Pobieranie maili w paczkach (wewnątrz For each team, między Get_root a Search_mailbox)
+
+a) Set variable: tytuł Start_vNext, Name vNext, Value (fx):
+
+concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/messages?$search=', encodeUriComponent(concat('"', outputs('Backfill_query'), ' AND received>=', outputs('Backfill_from'), '"')), '&$select=id,internetMessageId,subject,from,receivedDateTime,parentFolderId&$top=250')
+
+b) Set variable: tytuł Reset_vMails, Name vMails, Value (fx) json('[]')
+
+c) Do until: tytuł Page_mails
+
+• Loop until: lewe pole (fx) empty(variables('vNext')), operator is equal to, prawe pole true
+• Count: 200
+• Wewnątrz Do (rozwiń Do strzałką i dodawaj akcje przez + w środku):
+  1. Send an HTTP request (Office 365 Outlook): tytuł Search_page, Method GET, URI (fx) variables('vNext')
+  2. Compose: tytuł Merge_mails, Inputs (fx) union(variables('vMails'), body('Search_page')?['value'])
+  3. Set variable: tytuł Set_vMails, Name vMails, Value (fx) outputs('Merge_mails')
+  4. Set variable: tytuł Set_vNext, Name vNext, Value (fx) coalesce(body('Search_page')?['@odata.nextLink'], '')
+
+Na koniec sprawdź w Code view akcji Page_mails, czy w "actions" są te 4 akcje, a wyrażenie kończy się na , true).
+
+6. Mailbox_emails
+Pole From zmień na (fx) variables('vMails'). Potem usuń starą akcję Search_mailbox.
+
+7. Usuń Save_last_run, żeby backfill nie zmieniał daty w Config.
+
+8. Kliknij Save, a potem Test → Manually → Test.
+
+Po uruchomieniu sprawdź:
+
+• Page_mails: ile razy się wykonało,
+• Mailbox_emails → Outputs: liczbę maili (spodziewam się kilkudziesięciu do kilkuset),
+• folder ATG na SharePoint i MailRouting_Log (Status Saved).
+
+Jeśli coś pójdzie nie tak, zrób zdjęcie Outputs akcji Search_page z pierwszej iteracji.
+
+Przy kolejnych teamach zmieniasz tylko trzy Compose na górze: Backfill_team, Backfill_from i Backfill_query. Reszta zostaje bez zmian. Ponowne uruchomienie nie zrobi duplikatów, bo log blokuje maile już zapisane.
