@@ -1,42 +1,81 @@
-Struktura jest dobra. Get root ma poprawną nazwę, a zbędne akcje zniknęły. Jeśli For each folder ma wejście createArray('run'), For each email ma body('Unseen_emails') i obie pętle mają Concurrency 1, przejdź do kroku 4.
+Krok 4 (zaktualizowany)
 
-Uprościłem krok 4, żeby nie trzeba było niczego przeciągać. Wszystkie nowe akcje wstawiasz przez + między For each email a Rule candidates, każdą pod poprzednią.
+Wszystko dzieje się wewnątrz For each email, nad Rule candidates. Każdą akcję wstawiasz przez + pod poprzednią, a jej tytuł zmieniasz, klikając w nazwę u góry panelu.
 
-4.1 Filter array: Pre_candidates
+4.1 Filter array: Pre_candidates (już ją masz; jeśli jest wypełniona, przejdź do 4.2)
 
 • From (fx): body('Get_rules')?['value']
 • Kliknij Edit in advanced mode i wklej (razem z @):
 @and(not(equals(item()?['TestMode'], true)), or(empty(item()?['SenderValue']), and(equals(item()?['SenderMatchType']?['Value'], 'Equals'), equals(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'Contains'), contains(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'StartsWith'), startsWith(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'EndsWith'), endsWith(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'Domain'), endsWith(toLower(coalesce(items('For_each_email')?['from'], '')), concat('@', toLower(trim(coalesce(item()?['SenderValue'], '')))))), and(equals(item()?['SenderMatchType']?['Value'], 'AnyOf'), or(and(not(empty(trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))))), and(equals(item()?['SenderMatchType']?['Value'], 'AllOf'), and(contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), ''))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), ''))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))))), or(empty(item()?['SubjectValue']), and(equals(item()?['SubjectMatchType']?['Value'], 'Equals'), equals(toLower(trim(coalesce(items('For_each_email')?['subject'], ''))), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'Contains'), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'StartsWith'), startsWith(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'EndsWith'), endsWith(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'AnyOf'), or(and(not(empty(trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))))), and(equals(item()?['SubjectMatchType']?['Value'], 'AllOf'), and(contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), ''))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), ''))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))))))
 
-4.2 Condition: Needs_walk
-Lewe pole (fx) wpisz contains(string(body('Pre_candidates')), 'sub:'), operator ustaw na is equal to, a w prawym polu wpisz true.
-Gałąź False zostaw pustą. W gałęzi True dodaj kolejno:
+4.2 Condition: Needs_walk (już ją masz, sprawdź ustawienia)
 
-1. Set variable: Name vChain, Value (fx) json('[]')
-2. Set variable: Name vCurrent, Value (fx) items('For_each_email')?['parentFolderId']
-3. Dodaj Do until i nazwij go Walk_folders:
-   ◦ Loop until: lewe pole (fx) or(empty(variables('vCurrent')), equals(variables('vCurrent'), body('Get_root')?['id'])), operator is equal to, prawe pole true
-   ◦ Limit Count: 10
-   ◦ Wewnątrz Do until dodaj kolejno:
-     ▸ Append to array variable: Name vChain, Value (fx) variables('vCurrent')
-     ▸ Send an HTTP request (Office 365 Outlook): nazwa Get_folder, Method GET, URI (fx):
+• Lewe pole (fx): contains(string(body('Pre_candidates')), 'sub:')
+• Operator: is equal to
+• Prawe pole: true
+• Gałąź False zostaje pusta.
+
+4.3 Gałąź True warunku Needs_walk
+
+a) Set variable
+
+• Tytuł akcji: Reset_vChain
+• Name: z listy wybierz vChain
+• Value (fx): json('[]')
+
+b) Set variable
+
+• Tytuł akcji: Start_vCurrent
+• Name: z listy wybierz vCurrent
+• Value (fx): items('For_each_email')?['parentFolderId']
+
+c) Do until
+
+• Tytuł akcji: Walk_folders
+• Loop until: lewe pole (fx) or(empty(variables('vCurrent')), equals(variables('vCurrent'), body('Get_root')?['id'])), operator is equal to, prawe pole true
+• Rozwiń Change limits (albo zakładkę Settings) i ustaw Count na 10.
+
+Wewnątrz Walk_folders dodaj kolejno:
+
+c1) Append to array variable
+
+• Tytuł akcji: Add_to_chain
+• Name: z listy wybierz vChain
+• Value (fx): variables('vCurrent')
+
+c2) Send an HTTP request (Office 365 Outlook)
+
+• Tytuł akcji: Get_folder
+• Method: GET
+• URI (fx):
 concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/mailFolders/', variables('vCurrent'), '?$select=id,parentFolderId')
-     ▸ Set variable: Name vCurrent, Value (fx) body('Get_folder')?['parentFolderId']
 
-4.3 Compose: Folder_keys
-Tę akcję dodajesz pod Needs_walk, już poza warunkiem. Inputs (fx):
+c3) Set variable
 
+• Tytuł akcji: Next_vCurrent
+• Name: z listy wybierz vCurrent
+• Value (fx): body('Get_folder')?['parentFolderId']
+
+4.4 Compose: Folder_keys
+Dodajesz ją przez + pod całym blokiem Needs_walk, czyli poza warunkiem, tuż nad Rule candidates.
+
+• Inputs (fx):
 union(createArray('*', items('For_each_email')?['parentFolderId']), split(concat('sub:', join(variables('vChain'), ';sub:')), ';'))
 
-To wyrażenie zastępuje dawne Chain_sub, więc masz o jedną akcję mniej.
+4.5 Rule candidates: zmiana istniejącej akcji
 
-4.4 Rule candidates: wersja docelowa
-
-• From: usuń obecne wyrażenie i wpisz (fx) body('Pre_candidates')
-• Kliknij Edit in advanced mode i zamiast equals(1,1) wklej:
+• From: usuń obecne wyrażenie i wpisz przez fx body('Pre_candidates')
+• Kliknij Edit in advanced mode i zamiast @equals(1,1) wklej:
 @greater(length(intersection(split(replace(replace(coalesce(item()?['SourceFolder'], ''), 'Id::', ''), ' ', ''), ';'), outputs('Folder_keys'))), 0)
 
-5. Save i test
-Kliknij Save i, jeśli wyskoczą błędy albo ostrzeżenia, zrób zdjęcie. Potem uruchom Test i sprawdź, czy maile Team 9 i Team 10 dalej się zapisują.
+Docelowa kolejność wewnątrz For each email:
 
-Jeśli któryś mail nie zostanie zapisany, zrób w historii uruchomienia zdjęcie dwóch rzeczy: Outputs akcji Folder_keys oraz SourceFolder z tej reguły. Na tej podstawie sprawdzę, czy format ID z Graph jest zgodny z ID w liście reguł.
+Pre_candidates
+Needs_walk
+   True: Reset_vChain → Start_vCurrent → Walk_folders (Add_to_chain → Get_folder → Next_vCurrent)
+   False: (pusto)
+Folder_keys
+Rule_candidates
+Has_match …
+
+Na koniec kliknij Save. Jeśli pojawią się błędy, wyślij zdjęcie.
