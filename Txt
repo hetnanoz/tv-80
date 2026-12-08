@@ -1,13 +1,1 @@
-Kiedy usunąłeś Search_mailbox, zniknęły też wartości z nim powiązane, więc w Map prawe pola są puste. Stąd błąd „Enter a valid JSON”.
-
-Poprawka: w Mailbox emails przy każdym wierszu usuń token przez X, kliknij w puste pole, wybierz fx, wpisz wyrażenie i kliknij Add.
-
-Key (lewe pole, bez zmian)	Value (fx)
-id	item()?['id']
-internetMessageId	item()?['internetMessageId']
-subject	item()?['subject']
-from	item()?['from']?['emailAddress']?['address']
-receivedDateTime	item()?['receivedDateTime']
-parentFolderId	item()?['parentFolderId']
-
-Potem sprawdź w Code view, czy w select każdy klucz ma wartość, np. "id": "@item()?['id']", i kliknij Save.
+(subject:Geschäftsbestätigung OR subject:Geschaeftsbestaetigung OR subject:Zinsbestätigung OR subject:Zinsbestaetigung OR subject:Mittelverschiebung) AND hasattachments:true
