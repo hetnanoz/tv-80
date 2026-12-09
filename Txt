@@ -1,1 +1,6 @@
-(from:register.reporting.management.efanetta@efa.eu AND hasattachments:true) OR (from:fxmmbackoffice@deka.de AND subject:WSS* AND hasattachments:true) OR (from:frankfurt.fa4@bnpparibas.com AND body:Chennai)
+or(
+  contains(toLower(triggerOutputs()?['body/subject']), 'mittelverschiebung'),
+  contains(toLower(triggerOutputs()?['body/subject']), 'ausschüttung'),
+  contains(toLower(triggerOutputs()?['body/subject']), 'ausschuettung'),
+  contains(toLower(triggerOutputs()?['body/subject']), 'ausschuttung')
+)
