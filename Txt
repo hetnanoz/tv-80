@@ -1,68 +1,48 @@
-Robisz te same zmiany w dwóch flow. Różni się tylko krok 1.
+1. Backfill dla ostatnich 3 reguł
 
-Główny flow (Mail_Routing_Router)
+Zmieniasz tylko trzy Compose na górze:
 
-1. Search_mailbox: URI zastąp przez fx:
+Compose	Wartość
+Backfill_team	Team 5
+Backfill_from	2026-09-01
+Backfill_query	tekst poniżej
+((from:register.reporting.management.efanetta@efa.eu OR from:fxmmbackoffice@deka.de) AND hasattachments:true) OR from:frankfurt.fa4@bnpparibas.com
 
-concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/messages?$filter=receivedDateTime%20ge%20', formatDateTime(outputs('Since'), 'yyyy-MM-ddTHH:mm:ssZ'), '%20and%20hasAttachments%20eq%20true&$select=id,internetMessageId,subject,from,receivedDateTime,parentFolderId,bodyPreview&$top=1000')
+Dla fa4 nie ma warunku na załącznik, więc wejdą też maile bez załączników. Reguła i tak sprawdzi „price will be updated” w treści.
 
-2. Mailbox_emails: w Map dodaj wiersz:
+2. AttachmentRequired = Any
 
-• Key: bodyPreview
-• Value (fx): item()?['bodyPreview']
+Ustaw w regule INKA fa4 AttachmentRequired = Any, ale samo to nie wystarczy. Główny flow już w zapytaniu do skrzynki bierze tylko maile z załącznikami (hasAttachments eq true), więc mail bez załącznika w ogóle do niego nie dociera. Do tego screenshot wklejony w treść Outlook nie liczy jako załącznik.
 
-3. Pre_candidates: w Edit in advanced mode zaznacz wszystko (Ctrl+A), usuń i wklej poniższe wyrażenie. Nie wciskaj Enter po wklejeniu.
+Nie wyrzucamy tego filtra całkiem, bo flow przechodziłby wtedy przez wszystkie maile ze skrzynki. Zrobimy tak, żeby maile bez załącznika wpuszczał tylko od nadawców z reguł z AttachmentRequired = Any.
 
-@and(not(equals(item()?['TestMode'], true)), or(empty(item()?['SenderValue']), and(equals(item()?['SenderMatchType']?['Value'], 'Equals'), equals(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'Contains'), contains(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'StartsWith'), startsWith(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'EndsWith'), endsWith(toLower(coalesce(items('For_each_email')?['from'], '')), toLower(trim(coalesce(item()?['SenderValue'], ''))))), and(equals(item()?['SenderMatchType']?['Value'], 'Domain'), endsWith(toLower(coalesce(items('For_each_email')?['from'], '')), concat('@', toLower(trim(coalesce(item()?['SenderValue'], '')))))), and(equals(item()?['SenderMatchType']?['Value'], 'AnyOf'), or(and(not(empty(trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))))), and(equals(item()?['SenderMatchType']?['Value'], 'AllOf'), and(contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SenderValue'], '')), ';')), ''))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 1)), ''))), contains(toLower(coalesce(items('For_each_email')?['from'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SenderValue'], '')), ';'), 2)), '')))))), or(empty(item()?['SubjectValue']), and(equals(item()?['SubjectMatchType']?['Value'], 'Equals'), equals(toLower(trim(coalesce(items('For_each_email')?['subject'], ''))), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'Contains'), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'StartsWith'), startsWith(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'EndsWith'), endsWith(toLower(coalesce(items('For_each_email')?['subject'], '')), toLower(trim(coalesce(item()?['SubjectValue'], ''))))), and(equals(item()?['SubjectMatchType']?['Value'], 'AnyOf'), or(and(not(empty(trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))))), and(equals(item()?['SubjectMatchType']?['Value'], 'AllOf'), and(contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['SubjectValue'], '')), ';')), ''))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 1)), ''))), contains(toLower(coalesce(items('For_each_email')?['subject'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['SubjectValue'], '')), ';'), 2)), '')))))), or(empty(item()?['BodyValue']), and(equals(item()?['BodyMatchType']?['Value'], 'Contains'), contains(toLower(coalesce(items('For_each_email')?['bodyPreview'], '')), toLower(trim(coalesce(item()?['BodyValue'], ''))))), and(equals(item()?['BodyMatchType']?['Value'], 'AnyOf'), or(and(not(empty(trim(coalesce(first(split(toLower(coalesce(item()?['BodyValue'], '')), ';')), '')))), contains(toLower(coalesce(items('For_each_email')?['bodyPreview'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['BodyValue'], '')), ';')), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['BodyValue'], '')), ';'), 1)), '')))), contains(toLower(coalesce(items('For_each_email')?['bodyPreview'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['BodyValue'], '')), ';'), 1)), '')))), and(not(empty(trim(coalesce(first(skip(split(toLower(coalesce(item()?['BodyValue'], '')), ';'), 2)), '')))), contains(toLower(coalesce(items('For_each_email')?['bodyPreview'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['BodyValue'], '')), ';'), 2)), '')))))), and(equals(item()?['BodyMatchType']?['Value'], 'AllOf'), and(contains(toLower(coalesce(items('For_each_email')?['bodyPreview'], '')), trim(coalesce(first(split(toLower(coalesce(item()?['BodyValue'], '')), ';')), ''))), contains(toLower(coalesce(items('For_each_email')?['bodyPreview'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['BodyValue'], '')), ';'), 1)), ''))), contains(toLower(coalesce(items('For_each_email')?['bodyPreview'], '')), trim(coalesce(first(skip(split(toLower(coalesce(item()?['BodyValue'], '')), ';'), 2)), '')))))))
+Zmiany w głównym flow
 
-4. Zapis maila. Wejdź w For each email → Has match → True. Pod pętlą For each attachment, a nad Log saved, dodaj:
+a) Search_mailbox: URI (fx):
 
-a) Condition, tytuł Save_mail_needed
+concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/messages?$filter=receivedDateTime%20ge%20', formatDateTime(outputs('Since'), 'yyyy-MM-ddTHH:mm:ssZ'), '&$select=id,internetMessageId,subject,from,receivedDateTime,parentFolderId,bodyPreview,hasAttachments&$top=1000')
 
-• Lewe pole (fx): outputs('Rule')?['SaveMail']?['Value']
-• Operator: is equal to
-• Prawe pole: Always
+b) Mailbox_emails: dodaj wiersz:
 
-W gałęzi True dodaj kolejno (gałąź False zostaje pusta):
+• Key: hasAttachments
+• Value (fx): item()?['hasAttachments']
 
-b) Send an HTTP request (Office 365 Outlook), tytuł Get_mail_mime, Method GET, URI (fx):
+c) Nowa akcja Filter array tuż nad Unseen_emails, tytuł NoAtt_rules
 
-concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/messages/', items('For_each_email')?['id'], '/$value')
+• From (fx): body('Get_rules')?['value']
+• Edit in advanced mode:
+@and(equals(item()?['AttachmentRequired']?['Value'], 'Any'), not(equals(item()?['TestMode'], true)))
 
-c) Compose, tytuł Mail_file_name, Inputs (fx):
+d) Unseen_emails: w advanced mode zastąp warunek:
 
-concat(take(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(coalesce(items('For_each_email')?['subject'], 'mail'), '"', ''), '*', ''), ':', ''), '<', ''), '>', ''), '?', ''), '/', '-'), '\', '-'), '|', '')), 100), '_', formatDateTime(outputs('Local_received'), 'yyyyMMdd-HHmmss'), '.eml')
+@and(not(contains(body('Logged_ids'), item()?['internetMessageId'])), or(equals(item()?['hasAttachments'], true), contains(toLower(string(body('NoAtt_rules'))), toLower(coalesce(item()?['from'], 'no-sender-x')))))
 
-d) Create file (SharePoint), tytuł Save_mail
+e) Kliknij Save.
 
-• Site Address: BSO FA, tak jak w Save file
-• Folder Path (fx): outputs('Target_path')
-• File Name (fx): outputs('Mail_file_name')
-• File Content (fx): body('Get_mail_mime')
+Jak to działa: mail z załącznikiem przechodzi jak dotąd. Mail bez załącznika przechodzi tylko wtedy, gdy jego nadawca jest wpisany w regule z AttachmentRequired = Any. Reszta odpada przed pętlą i nic nie kosztuje.
 
-5. Kliknij Save.
+Zasada na przyszłość: w regułach z AttachmentRequired = Any wpisuj w SenderValue pełny adres nadawcy, a nie samą domenę.
 
-Backfill (Mail_Routing_Router_Backfill)
+W backfillu nic więcej nie zmieniasz. Query powyżej już wpuszcza maile fa4 bez załączników.
 
-1. Start_vNext: Value zastąp przez fx:
-
-concat('https://graph.microsoft.com/v1.0/users/', outputs('Config')?['Mailbox'], '/messages?$search=', encodeUriComponent(concat('"', outputs('Backfill_query'), ' AND received>=', outputs('Backfill_from'), '"')), '&$select=id,internetMessageId,subject,from,receivedDateTime,parentFolderId,bodyPreview&$top=250')
-
-Kroki 2, 3, 4 i 5 wykonujesz dokładnie tak samo jak w głównym flow.
-
-Reguła FA5-CC-INKA
-
-Pole	Wartość
-SenderValue	frankfurt.fa4@bnpparibas.com (Contains)
-SubjectValue	puste
-BodyValue	price will be updated
-BodyMatchType	Contains
-SaveMail	Always
-
-Test
-
-1. Puść backfill, a w Backfill_query wpisz: from:frankfurt.fa4@bnpparibas.com AND hasattachments:true.
-2. W uruchomieniu otwórz Mailbox_emails → Outputs i znajdź mail od fa4. Sprawdź, czy bodyPreview zawiera „Price will be updated”.
-3. Sprawdź na SharePoint w folderze Capital call, czy obok PDF jest plik .eml i czy otwiera się w Outlooku ze screenshotem.
-
-Jeśli lewe pole w kroku 4a pokaże błąd, wyślij zdjęcie Code view akcji Target_path. Sprawdzę, jak w Twoim flow nazywa się odwołanie do reguły.
+Kolejność: najpierw zmiany w głównym flow i w regule (AttachmentRequired = Any, SaveMail = Always, BodyValue), potem uruchom backfill.
