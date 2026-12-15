@@ -1,4 +1,10 @@
 const norm = cells.map(x => {
   const n = x.toLowerCase().replace(/[^a-z0-9]/g, "");
-  return /^funds?(no|nr|number)?$/.test(n) ? "fundsno" : n;
+  if (/^funds?(no|nr|number)?$/.test(n)) return "fundsno";
+  if (/^funds?name$/.test(n)) return "fundsname";
+  if (/^funds?cat/.test(n)) return "fundcat";
+  if (n.indexOf("process") === 0) return "processday";
+  if (n.indexOf("nav") === 0) return "navdate";
+  return n;
 });
+if (norm.indexOf("processday") >= 0 && norm.indexOf("event") >= 0) {
