@@ -1,6 +1,1 @@
-or(
-  contains(toLower(triggerOutputs()?['body/subject']), 'mittelverschiebung'),
-  contains(toLower(triggerOutputs()?['body/subject']), 'ausschüttung'),
-  contains(toLower(triggerOutputs()?['body/subject']), 'ausschuettung'),
-  contains(toLower(triggerOutputs()?['body/subject']), 'ausschuttung')
-)
+concat('⏰ Reminder: ', items('Loop_open_items')?['Title'], ' ', items('Loop_open_items')?['FundsName'], ' (Process-Day ', formatDateTime(items('Loop_open_items')?['ProcessDay'], 'dd.MM.yy'), ') is not booked yet. Please book it or tick NotReceived16 before 16:00.')
