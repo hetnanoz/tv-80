@@ -1,1 +1,4 @@
-concat('⏰ Reminder: ', items('Loop_open_items')?['Title'], ' ', items('Loop_open_items')?['FundsName'], ' (Process-Day ', formatDateTime(items('Loop_open_items')?['ProcessDay'], 'dd.MM.yy'), ') is not booked yet. Please book it or tick NotReceived16 before 16:00.')
+const norm = cells.map(x => {
+  const n = x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return /^funds?(no|nr|number)?$/.test(n) ? "fundsno" : n;
+});
