@@ -1,1 +1,18 @@
 (from:frankfurt.fa4@bnpparibas.com AND (subject:Call OR subject:Distribution*) AND hasattachments:true) OR (from:fax.fa.5108@bnpparibas.com AND (subject:Mittelverschiebung OR subject:INKA) AND hasattachments:true) OR (from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND hasattachments:true) OR ((subject:Geldhandelsgesch* OR (subject:Confirmation AND subject:Best*)) AND hasattachments:true)
+
+
+(from:frankfurt.fa4@bnpparibas.com AND (subject:Call OR subject:Distribution*) AND hasattachments:true) OR (from:fax.fa.5108@bnpparibas.com AND (subject:Mittelverschiebung OR subject:INKA) AND hasattachments:true) OR (from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND (subject:Amundi OR subject:FUNDAMENT) AND hasattachments:true) OR ((subject:Geldhandelsgesch* OR (subject:Confirmation AND subject:Best*)) AND hasattachments:true)
+
+from:frankfurt.fa4@bnpparibas.com AND (subject:Call OR subject:Distribution*) AND hasattachments:true
+
+from:fax.fa.5108@bnpparibas.com AND subject:Mittelverschiebung AND hasattachments:true
+
+from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND subject:Fran* AND hasattachments:true
+
+from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND subject:Amundi AND hasattachments:true
+
+from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND subject:FUNDAMENT AND hasattachments:true
+
+from:fax.fa.5108@bnpparibas.com AND subject:ATG AND subject:INKA AND hasattachments:true
+
+(subject:Geldhandelsgesch* OR (subject:Confirmation AND subject:Best*)) AND hasattachments:true
