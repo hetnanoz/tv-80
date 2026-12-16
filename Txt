@@ -1,10 +1,1 @@
-const norm = cells.map(x => {
-  const n = x.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (/^funds?(no|nr|number)?$/.test(n)) return "fundsno";
-  if (/^funds?name$/.test(n)) return "fundsname";
-  if (/^funds?cat/.test(n)) return "fundcat";
-  if (n.indexOf("process") === 0) return "processday";
-  if (n.indexOf("nav") === 0) return "navdate";
-  return n;
-});
-if (norm.indexOf("processday") >= 0 && norm.indexOf("event") >= 0) {
+(from:frankfurt.fa4@bnpparibas.com AND (subject:Call OR subject:Distribution*) AND hasattachments:true) OR (from:fax.fa.5108@bnpparibas.com AND (subject:Mittelverschiebung OR subject:INKA) AND hasattachments:true) OR (from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND hasattachments:true) OR ((subject:Geldhandelsgesch* OR (subject:Confirmation AND subject:Best*)) AND hasattachments:true)
