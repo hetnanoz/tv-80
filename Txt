@@ -1,18 +1,18 @@
-(from:frankfurt.fa4@bnpparibas.com AND (subject:Call OR subject:Distribution*) AND hasattachments:true) OR (from:fax.fa.5108@bnpparibas.com AND (subject:Mittelverschiebung OR subject:INKA) AND hasattachments:true) OR (from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND hasattachments:true) OR ((subject:Geldhandelsgesch* OR (subject:Confirmation AND subject:Best*)) AND hasattachments:true)
+Hi Marie Laure,
 
+Following up on the thread below (ref: BP2SNEOEMEA-FGA-122352), Diana referred us to you for guidance on how to proceed with an enhancement request for NeoLink report CNOT_ALL_001.
 
-(from:frankfurt.fa4@bnpparibas.com AND (subject:Call OR subject:Distribution*) AND hasattachments:true) OR (from:fax.fa.5108@bnpparibas.com AND (subject:Mittelverschiebung OR subject:INKA) AND hasattachments:true) OR (from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND (subject:Amundi OR subject:FUNDAMENT) AND hasattachments:true) OR ((subject:Geldhandelsgesch* OR (subject:Confirmation AND subject:Best*)) AND hasattachments:true)
+In short, we need two fields added to CNOT_ALL_001 (or a 1:1 cloned report) to meet a client reconciliation requirement that has been escalated to Depo FA management:
+- Full (unrounded) transaction price precision from the source system.
+- Applicable factor / pool factor (currently missing in NeoLink, making gross amount reconciliation impossible for factor-bearing bonds such as ISIN XS2724532333).
 
-from:frankfurt.fa4@bnpparibas.com AND (subject:Call OR subject:Distribution*) AND hasattachments:true
+Per Nikolas Fitros's feedback, this requires initial filtering by the FA Process Owner before going to the NeoLink application owner.
 
-from:fax.fa.5108@bnpparibas.com AND subject:Mittelverschiebung AND hasattachments:true
+Could you please confirm:
+1. How we formally initiate the FA Process Owner review (process, template, or ticketing tool)?
+2. Who the right FA Process Owner is for this request (Nikolas mentioned Davide Canuti)?
 
-from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND subject:Fran* AND hasattachments:true
+We would appreciate a brief update on the next steps so we can move this forward with management.
 
-from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND subject:Amundi AND hasattachments:true
-
-from:frankfurt.publikumfonds@bnpparibas.com AND subject:Cashflow AND subject:FUNDAMENT AND hasattachments:true
-
-from:fax.fa.5108@bnpparibas.com AND subject:ATG AND subject:INKA AND hasattachments:true
-
-(subject:Geldhandelsgesch* OR (subject:Confirmation AND subject:Best*)) AND hasattachments:true
+Best regards,
+Pawel
