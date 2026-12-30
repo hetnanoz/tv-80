@@ -1,5 +1,41 @@
+Teraz wszystko się zgadza: filtry, grupowanie, nazwa widoku 4 i kolory (różowy w To book, żółty w To check). **Krok 2 jest gotowy**, o ile kolory wkleiłeś też w Done i Not received.
 
-{
-  "$schema": "https://developer.microsoft.com/json-schemas/sp/v2/row-formatting.schema.json",
-  "additionalRowClass": "=if([$Stage] == 'Done', 'sp-field-severity--good', if([$Stage] == 'Not received', 'sp-field-severity--low', if(indexOf([$Stage], 'To check') == 0, 'sp-field-severity--warning', 'sp-field-severity--blocked')))"
-}
+Drobna sugestia: w **2. To check** dodaj kolumny **FundsName** i **NR16By**, żeby Checker widział nazwę funduszu i kto zaznaczył brak.
+
+**Krok 3, część A: Sign-off.** Otwórz flow **ATG – Sign-off** → **Edit**.
+
+**1. Trigger „Checklist item changed”** → **Settings**
+- **Concurrency control**: On, Degree of Parallelism `1`
+- **Trigger conditions**: usuń starą i wklej jako zwykły tekst, razem z `@`:
+```
+@or(and(equals(triggerBody()?['Booked'], true), empty(triggerBody()?['Doer'])), and(equals(triggerBody()?['NotReceived16'], true), empty(triggerBody()?['NR16By'])), and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker'])), and(not(equals(triggerBody()?['Booked'], true)), not(empty(triggerBody()?['Doer']))), and(not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['NR16By']))), and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker']))))
+```
+
+**2. Podmień lewą stronę w trzech istniejących Condition** (przez **fx**). Środek zostaje **is equal to**, prawa strona to fx `true`.
+
+„Check Doer sign-off”:
+```
+and(equals(triggerBody()?['Booked'], true), empty(triggerBody()?['Doer']))
+```
+„Check Checker sign-off”:
+```
+and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker']))
+```
+„Check four-eyes violated”:
+```
+or(and(not(equals(triggerBody()?['Booked'], true)), or(not(equals(triggerBody()?['NotReceived16'], true)), empty(triggerBody()?['NR16By']))), and(equals(triggerBody()?['Booked'], true), equals(toLower(triggerBody()?['Editor']?['Email']), toLower(coalesce(triggerBody()?['Doer']?['Email'], '')))), and(not(equals(triggerBody()?['Booked'], true)), equals(triggerBody()?['NR16By'], triggerBody()?['Editor']?['DisplayName'])))
+```
+
+**3. Nowy Condition na samym dole**, poza wszystkimi gałęziami True/False. Nazwa: `Check NR16 sign-off`. Lewa strona (fx), prawa fx `true`:
+```
+and(equals(triggerBody()?['NotReceived16'], true), empty(triggerBody()?['NR16By']))
+```
+W gałęzi **True** dodaj **Update item** o nazwie `Sign NR16` (ta sama lista), tylko z tymi polami, wszystkie przez fx:
+- Id: `triggerBody()?['ID']`
+- Funds-No: `triggerBody()?['Title']`
+- NR16By: `triggerBody()?['Editor']?['DisplayName']`
+- NR16At: `utcNow()`
+
+**4. Save i test:** w widoku To book zaznacz **NotReceived16** na jednym starym wierszu z listopada. Po chwili w NR16By powinno pojawić się Twoje nazwisko, a Doer ma zostać pusty.
+
+Jeśli któregoś Condition nie masz albo nazywa się inaczej, zanim coś zmienisz, wyślij mi zdjęcie całego flow. Po udanym teście zrobimy część B: czyszczenie podpisów po odznaczeniu.
