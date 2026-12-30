@@ -1,1 +1,29 @@
-or(and(equals(triggerBody()?['Booked'], true), empty(triggerBody()?['Doer']), equals(triggerBody()?['Checked'], true)), and(not(equals(triggerBody()?['Booked'], true)), not(empty(triggerBody()?['Doer']))), and(not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['NR16By']))), and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker']))))
+Tak, to lepszy pomysł. Powiadomienia wychodzą **zawsze**, a w możliwe święto dostają tylko dopisek na początku. Jeśli kalendarz się pomyli, nic nie ginie.
+
+**Tak to będzie wyglądać:**
+- zwykły dzień: `15:00: 3 ATG items have no Doer decision yet…`
+- możliwe święto: `📅 Possible public holiday today (PL or DE), please check just in case. 15:00: 3 ATG items…`
+
+**16:30:** w możliwe święto proponuję **nie** zaznaczać automatycznie Not received. Wiersz zostaje w To book, a flow zajmie się nim następnego dnia roboczego. Zrobimy to w kroku 5.
+
+**Zrób teraz w obu flow (15:00 i 16:00)**, pod Recurrence, a nad Get open items. Zamiast Condition i Terminate dodaj dwa Compose:
+
+**1. Compose** `Holidays`, Inputs przez **fx**:
+```
+createArray('2026-12-31', '2027-01-01', '2027-01-06', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-06', '2027-05-17', '2027-05-27', '2027-11-01', '2027-11-11', '2027-12-24', '2027-12-31')
+```
+Są tu święta polskie i niemieckie (dla Frankfurtu, czyli Hesji) oraz Wigilia i Sylwester. Skoro powiadomienia i tak wychodzą, nadmiarowa data w niczym nie przeszkadza.
+
+**2. Compose** `Holiday note`, Inputs przez **fx**:
+```
+if(contains(outputs('Holidays'), formatDateTime(convertFromUtc(utcNow(), 'W. Europe Standard Time'), 'yyyy-MM-dd')), '📅 Possible public holiday today (PL or DE), please check just in case. ', '')
+```
+
+**3.** Zapisz i wyślij mi zdjęcie akcji, która wysyła wiadomość na czat, z obu flow (**Parameters**, cała treść). Napiszę Ci dokładnie, w którym miejscu wstawić dopisek.
+
+Jeśli zdążyłeś już dodać **Check holiday** ze **Stop holiday**, usuń je.
+
+
+
+
+if(contains(outputs('Holidays'), formatDateTime(convertFromUtc(utcNow(), 'W. Europe Standard Time'), 'yyyy-MM-dd')), '📅 Possible public holiday today (PL or DE). Items will NOT be marked automatically today. If today is a NAV day and the form has not arrived by 16:30, please tick NotReceived16 manually. ', '')
