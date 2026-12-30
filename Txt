@@ -1,1 +1,1 @@
-=IF([Booked],IF([Checked],"Done","To check - booked"),IF([NotReceived16],IF([Checked],"Not received","To check - not received"),"To book"))
+
