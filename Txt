@@ -1,30 +1,72 @@
-Jasne, wszystko dla flow **ATG - 16:00 check** po kolei. **Get open items** i **Flag Open16** zostają bez zmian.
+Flow 16:00 jest zrobiony dobrze i zapisany. **Krok 4 gotowy.**
 
-**1. Pierwszy Compose**
-- Kliknij **+** między **Daily 16:00** a **Get open items** → **Add an action** → **Compose** (Data Operation).
-- Zmień nazwę na `Holidays`.
-- W polu **Inputs** wklej przez **fx**:
-```
-createArray('2026-12-31', '2027-01-01', '2027-01-06', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-06', '2027-05-17', '2027-05-27', '2027-11-01', '2027-11-11', '2027-12-24', '2027-12-31')
-```
+**Krok 5: flow 16:30, automatyczne Not received**
 
-**2. Drugi Compose**
-- Kliknij **+** między **Holidays** a **Get open items** → **Compose**.
-- Zmień nazwę na `Holiday note`.
-- W polu **Inputs** wklej przez **fx**:
-```
-if(contains(outputs('Holidays'), formatDateTime(convertFromUtc(utcNow(), 'W. Europe Standard Time'), 'yyyy-MM-dd')), '📅 Possible public holiday today (PL or DE). Items will NOT be marked automatically today. If today is a NAV day and the form has not arrived by 16:30, please tick NotReceived16 manually. ', '')
-```
+W zwykły dzień flow zaznacza NotReceived16 na otwartych pozycjach i wysyła jedną listę na czat. W możliwe święto niczego nie zaznacza, tylko wysyła listę z prośbą o ręczne sprawdzenie.
 
-**3. „Notify missing ATG”**
-- W polu **Message** usuń obecny `concat(...)` krzyżykiem.
-- W to samo miejsce wklej przez **fx**:
+**1. Kopia flow**
+- Otwórz stronę flow **ATG - 16:00 check** → **Save As** → nazwa `ATG - 16:30 auto not received`.
+- Otwórz kopię → **Edit**. Kopia jest na razie wyłączona i tak ma zostać do testu.
+
+**2. Recurrence:** zmień nazwę na `Daily 16:30`, a **At these minutes** na `30`. Holidays, Holiday note i Get open items zostają bez zmian.
+
+**3. „Loop open items”:** w polu wejściowym usuń obecną wartość i wklej przez **fx**:
 ```
-concat(outputs('Holiday_note'), '⚠️ ', items('Loop_open_items')?['Title'], ' ', items('Loop_open_items')?['FundsName'], ': ATG not received (Process-Day ', formatDateTime(items('Loop_open_items')?['ProcessDay'], 'dd.MM.yy'), '). Please check that everything is OK.')
+if(empty(outputs('Holiday_note')), outputs('Get_open_items')?['body/value'], json('[]'))
 ```
 
-**4. Kliknij Save.** Kolejność na ekranie powinna być taka:
+**4. W pętli**
+- Usuń **Notify missing ATG**.
+- **Flag Open16**: zmień nazwę na `Mark not received`. Id i Funds-No zostaw, pole **Open16** usuń i dodaj:
+  - NotReceived16: `Yes`
+  - NR16By: `Auto 16:30` (zwykły tekst)
+  - NR16At (fx): `utcNow()`
 
-Daily 16:00 → Holidays → Holiday note → Get open items → Loop open items (Flag Open16 → Notify missing ATG)
+**5. Condition pod pętlą** (nie w środku), nazwa `Check any open items`
+- lewa strona (fx): `length(outputs('Get_open_items')?['body/value'])`
+- środek: **is greater than**
+- prawa strona: `0`
 
-Upewnij się też, że we flow 15:00 podmieniłeś wiadomość w **Remind open ATG** i kliknąłeś Save. Potem wyślij zdjęcie flow 16:00 i robimy krok 5.
+**6. W True: Select**, nazwa `Build auto list`
+- From (fx): `outputs('Get_open_items')?['body/value']`
+- Map: kliknij ikonę **Switch to text mode** i wklej przez **fx**:
+```
+setProperty(json('{"type":"TextBlock","wrap":true,"spacing":"None"}'), 'text', concat('• ', item()?['Title'], ' ', coalesce(item()?['FundsName'], ''), ' - ', coalesce(item()?['AtgEvent'], ''), ' (Process-Day ', formatDateTime(item()?['ProcessDay'], 'dd.MM.yy'), ')'))
+```
+
+**7. W True, pod Select: Post card in a chat or channel**, nazwa `Notify auto not received`
+- Post as: Flow bot, Post in: Group chat, Group chat: ATG Team 9
+- Adaptive Card, wklej jako zwykły tekst:
+```
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "msteams": { "width": "Full" },
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "@{concat('16:30: ', length(outputs('Get_open_items')?['body/value']), if(empty(outputs('Holiday_note')), ' ATG items automatically marked as Not received', ' ATG items still open, NOT marked automatically'))}",
+      "size": "Medium",
+      "weight": "Bolder",
+      "color": "Warning",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "@{if(empty(outputs('Holiday_note')), 'They are now in To check - not received. If a form arrives later, tick Booked.', outputs('Holiday_note'))}",
+      "wrap": true
+    },
+    { "type": "Container", "items": @{body('Build_auto_list')} }
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "title": "Open checklist",
+      "url": "https://bnpparibas.sharepoint.com/sites/BSO_FA_PL/Lists/ATG%20Checklist%20T9/AllItems.aspx"
+    }
+  ]
+}
+```
+
+**8. Save, ale jeszcze nie włączaj ani nie testuj.** Pierwsze uruchomienie zaznaczy od razu wszystkie stare wiersze z To book. Wyślij mi zdjęcia: całego flow, Mark not received i pętli (**Code view**). Sprawdzę i wtedy zrobimy bezpieczny test.
