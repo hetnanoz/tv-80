@@ -30,10 +30,8 @@ if(empty(outputs('Holiday_note')), outputs('Get_open_items')?['body/value'], jso
 **6. W True: Select**, nazwa `Build auto list`
 - From (fx): `outputs('Get_open_items')?['body/value']`
 - Map: kliknij ikonę **Switch to text mode** i wklej przez **fx**:
-```
-setProperty(json('{"type":"TextBlock","wrap":true,"spacing":"None"}'), 'text', concat('• ', item()?['Title'], ' ', coalesce(item()?['FundsName'], ''), ' - ', coalesce(item()?['AtgEvent'], ''), ' (Process-Day ', formatDateTime(item()?['ProcessDay'], 'dd.MM.yy'), ')'))
-```
 
+setProperty(json('{"type":"TextBlock","wrap":true,"spacing":"None"}'), 'text', concat('• ', item()?['Title'], ' ', coalesce(item()?['FundsName'], ''), ' - ', coalesce(item()?['AtgEvent'], ''), ' (Process-Day ', formatDateTime(item()?['ProcessDay'], 'dd.MM.yy'), ')'))
 **7. W True, pod Select: Post card in a chat or channel**, nazwa `Notify auto not received`
 - Post as: Flow bot, Post in: Group chat, Group chat: ATG Team 9
 - Adaptive Card, wklej jako zwykły tekst:
