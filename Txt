@@ -1,70 +1,17 @@
-Flow 16:00 jest zrobiony dobrze i zapisany. **Krok 4 gotowy.**
+Mamy przyczynę: to **Open16**, a nie komentarz. Filtr zaczyna się od `Open16 eq 0`, czyli pomija wiersze, które już raz dostały alert o 16:00. FS2843 jako jedyny z widocznych nie ma ptaszka w Open16, więc tylko on dostał przypomnienie. Najpewniej flaga wyczyściła się podczas wcześniejszych testów Sign-off.
 
-**Krok 5: flow 16:30, automatyczne Not received**
+Przy okazji wyszło coś ważnego: flow 16:00 stawia Open16, więc o 16:30 ten sam filtr **nie znalazłby niczego**. Trzeba go zmienić.
 
-W zwykły dzień flow zaznacza NotReceived16 na otwartych pozycjach i wysyła jedną listę na czat. W możliwe święto niczego nie zaznacza, tylko wysyła listę z prośbą o ręczne sprawdzenie.
-
-**1. Kopia flow**
-- Otwórz stronę flow **ATG - 16:00 check** → **Save As** → nazwa `ATG - 16:30 auto not received`.
-- Otwórz kopię → **Edit**. Kopia jest na razie wyłączona i tak ma zostać do testu.
-
-**2. Recurrence:** zmień nazwę na `Daily 16:30`, a **At these minutes** na `30`. Holidays, Holiday note i Get open items zostają bez zmian.
-
-**3. „Loop open items”:** w polu wejściowym usuń obecną wartość i wklej przez **fx**:
+**1. Teraz: flow 16:30** → **Get open items** → **Filter Query**. Usuń całość i wklej jako zwykły tekst:
 ```
-if(empty(outputs('Holiday_note')), outputs('Get_open_items')?['body/value'], json('[]'))
+Booked eq 0 and NotReceived16 eq 0 and ProcessDay lt '@{convertToUtc(formatDateTime(convertFromUtc(utcNow(), 'W. Europe Standard Time'), 'yyyy-MM-dd'), 'W. Europe Standard Time')}'
 ```
+Kliknij **Save**, ale jeszcze nie włączaj flow.
 
-**4. W pętli**
-- Usuń **Notify missing ATG**.
-- **Flag Open16**: zmień nazwę na `Mark not received`. Id i Funds-No zostaw, pole **Open16** usuń i dodaj:
-  - NotReceived16: `Yes`
-  - NR16By: `Auto 16:30` (zwykły tekst)
-  - NR16At (fx): `utcNow()`
+**2. Wyczyść listę:** usuń stare wiersze z To book, zostaw tylko FS2843 i FS2856 z 8.12. Bez tego flow 16:30 zaznaczy wszystkie naraz.
 
-**5. Condition pod pętlą** (nie w środku), nazwa `Check any open items`
-- lewa strona (fx): `length(outputs('Get_open_items')?['body/value'])`
-- środek: **is greater than**
-- prawa strona: `0`
+**3. Dopiero po wyczyszczeniu: flow 15:00 i 16:00.** Wklej ten sam filtr w **Get open items** w obu i zapisz. Dzięki temu po święcie przypomnienie przyjdzie też następnego dnia. Powtórek nie będzie, bo o 16:30 pozycje i tak znikają z To book. Jeśli zrobisz to przed wyczyszczeniem, czat dostanie prawie 100 wiadomości.
 
-**6. W True: Select**, nazwa `Build auto list`
-- From (fx): `outputs('Get_open_items')?['body/value']`
-- Map: kliknij ikonę **Switch to text mode** i wklej przez **fx**:
+**4. Testy A i B** flow 16:30, tak jak pisałem. Na karcie powinny być oba fundusze, FS2843 i FS2856.
 
-setProperty(json('{"type":"TextBlock","wrap":true,"spacing":"None"}'), 'text', concat('• ', item()?['Title'], ' ', coalesce(item()?['FundsName'], ''), ' - ', coalesce(item()?['AtgEvent'], ''), ' (Process-Day ', formatDateTime(item()?['ProcessDay'], 'dd.MM.yy'), ')'))
-**7. W True, pod Select: Post card in a chat or channel**, nazwa `Notify auto not received`
-- Post as: Flow bot, Post in: Group chat, Group chat: ATG Team 9
-- Adaptive Card, wklej jako zwykły tekst:
-```
-{
-  "type": "AdaptiveCard",
-  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-  "version": "1.5",
-  "msteams": { "width": "Full" },
-  "body": [
-    {
-      "type": "TextBlock",
-      "text": "@{concat('16:30: ', length(outputs('Get_open_items')?['body/value']), if(empty(outputs('Holiday_note')), ' ATG items automatically marked as Not received', ' ATG items still open, NOT marked automatically'))}",
-      "size": "Medium",
-      "weight": "Bolder",
-      "color": "Warning",
-      "wrap": true
-    },
-    {
-      "type": "TextBlock",
-      "text": "@{if(empty(outputs('Holiday_note')), 'They are now in To check - not received. If a form arrives later, tick Booked.', outputs('Holiday_note'))}",
-      "wrap": true
-    },
-    { "type": "Container", "items": @{body('Build_auto_list')} }
-  ],
-  "actions": [
-    {
-      "type": "Action.OpenUrl",
-      "title": "Open checklist",
-      "url": "https://bnpparibas.sharepoint.com/sites/BSO_FA_PL/Lists/ATG%20Checklist%20T9/AllItems.aspx"
-    }
-  ]
-}
-```
-
-**8. Save, ale jeszcze nie włączaj ani nie testuj.** Pierwsze uruchomienie zaznaczy od razu wszystkie stare wiersze z To book. Wyślij mi zdjęcia: całego flow, Mark not received i pętli (**Code view**). Sprawdzę i wtedy zrobimy bezpieczny test.
+Pamiętaj też o porannym mailu, z którego nie zaimportowała się tabela. Wyślij mi zdjęcie tabeli z tego maila, a sprawdzę, co się zmieniło.
