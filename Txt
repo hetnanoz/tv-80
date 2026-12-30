@@ -1,1 +1,30 @@
-concat(outputs('Holiday_note'), '⏰ Reminder: ', items('Loop_open_items')?['Title'], ' ', items('Loop_open_items')?['FundsName'], ' (Process-Day ', formatDateTime(items('Loop_open_items')?['ProcessDay'], 'dd.MM.yy'), ') is not booked yet. Please book it or tick NotReceived16 before 16:00.')
+Jasne, wszystko dla flow **ATG - 16:00 check** po kolei. **Get open items** i **Flag Open16** zostają bez zmian.
+
+**1. Pierwszy Compose**
+- Kliknij **+** między **Daily 16:00** a **Get open items** → **Add an action** → **Compose** (Data Operation).
+- Zmień nazwę na `Holidays`.
+- W polu **Inputs** wklej przez **fx**:
+```
+createArray('2026-12-31', '2027-01-01', '2027-01-06', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-06', '2027-05-17', '2027-05-27', '2027-11-01', '2027-11-11', '2027-12-24', '2027-12-31')
+```
+
+**2. Drugi Compose**
+- Kliknij **+** między **Holidays** a **Get open items** → **Compose**.
+- Zmień nazwę na `Holiday note`.
+- W polu **Inputs** wklej przez **fx**:
+```
+if(contains(outputs('Holidays'), formatDateTime(convertFromUtc(utcNow(), 'W. Europe Standard Time'), 'yyyy-MM-dd')), '📅 Possible public holiday today (PL or DE). Items will NOT be marked automatically today. If today is a NAV day and the form has not arrived by 16:30, please tick NotReceived16 manually. ', '')
+```
+
+**3. „Notify missing ATG”**
+- W polu **Message** usuń obecny `concat(...)` krzyżykiem.
+- W to samo miejsce wklej przez **fx**:
+```
+concat(outputs('Holiday_note'), '⚠️ ', items('Loop_open_items')?['Title'], ' ', items('Loop_open_items')?['FundsName'], ': ATG not received (Process-Day ', formatDateTime(items('Loop_open_items')?['ProcessDay'], 'dd.MM.yy'), '). Please check that everything is OK.')
+```
+
+**4. Kliknij Save.** Kolejność na ekranie powinna być taka:
+
+Daily 16:00 → Holidays → Holiday note → Get open items → Loop open items (Flag Open16 → Notify missing ATG)
+
+Upewnij się też, że we flow 15:00 podmieniłeś wiadomość w **Remind open ATG** i kliknąłeś Save. Potem wyślij zdjęcie flow 16:00 i robimy krok 5.
