@@ -1,1 +1,5 @@
 
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/sp/v2/row-formatting.schema.json",
+  "additionalRowClass": "=if([$Stage] == 'Done', 'sp-field-severity--good', if([$Stage] == 'Not received', 'sp-field-severity--low', if(indexOf([$Stage], 'To check') == 0, 'sp-field-severity--warning', 'sp-field-severity--blocked')))"
+}
