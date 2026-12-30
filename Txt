@@ -1,41 +1,44 @@
-Teraz wszystko się zgadza: filtry, grupowanie, nazwa widoku 4 i kolory (różowy w To book, żółty w To check). **Krok 2 jest gotowy**, o ile kolory wkleiłeś też w Done i Not received.
+Super, usunięcie tych wierszy niczego nie psuje. Część A działa, a ok. 2 minuty opóźnienia to normalne.
 
-Drobna sugestia: w **2. To check** dodaj kolumny **FundsName** i **NR16By**, żeby Checker widział nazwę funduszu i kto zaznaczył brak.
+**Część B: czyszczenie podpisów.** Większość już masz, więc zmieniamy dwa Condition i dodajemy jeden.
 
-**Krok 3, część A: Sign-off.** Otwórz flow **ATG – Sign-off** → **Edit**.
-
-**1. Trigger „Checklist item changed”** → **Settings**
-- **Concurrency control**: On, Degree of Parallelism `1`
-- **Trigger conditions**: usuń starą i wklej jako zwykły tekst, razem z `@`:
+**1. „Check Doer removed”**: podmień lewą stronę (fx). Clear Doer zostaje bez zmian.
 ```
-@or(and(equals(triggerBody()?['Booked'], true), empty(triggerBody()?['Doer'])), and(equals(triggerBody()?['NotReceived16'], true), empty(triggerBody()?['NR16By'])), and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker'])), and(not(equals(triggerBody()?['Booked'], true)), not(empty(triggerBody()?['Doer']))), and(not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['NR16By']))), and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker']))))
+and(not(equals(triggerBody()?['Booked'], true)), not(empty(triggerBody()?['Doer'])))
 ```
 
-**2. Podmień lewą stronę w trzech istniejących Condition** (przez **fx**). Środek zostaje **is equal to**, prawa strona to fx `true`.
-
-„Check Doer sign-off”:
+**2. „Check Checker removed”**: podmień lewą stronę (fx):
 ```
-and(equals(triggerBody()?['Booked'], true), empty(triggerBody()?['Doer']))
+or(and(equals(triggerBody()?['Booked'], true), empty(triggerBody()?['Doer']), equals(triggerBody()?['Checked'], true)), and(not(equals(triggerBody()?['Booked'], true)), not(empty(triggerBody()?['Doer']))), and(not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['NR16By']))), and(not(equals(triggerBody()?['Checked'], true)), not(empty(triggerBody()?['Checker']))))
 ```
-„Check Checker sign-off”:
+W środku, w **Clear Checker**, podmień cały **Body** (zwykły tekst):
 ```
-and(equals(triggerBody()?['Checked'], true), empty(triggerBody()?['Checker']))
-```
-„Check four-eyes violated”:
-```
-or(and(not(equals(triggerBody()?['Booked'], true)), or(not(equals(triggerBody()?['NotReceived16'], true)), empty(triggerBody()?['NR16By']))), and(equals(triggerBody()?['Booked'], true), equals(toLower(triggerBody()?['Editor']?['Email']), toLower(coalesce(triggerBody()?['Doer']?['Email'], '')))), and(not(equals(triggerBody()?['Booked'], true)), equals(triggerBody()?['NR16By'], triggerBody()?['Editor']?['DisplayName'])))
+{"formValues":[{"FieldName":"Checked","FieldValue":"0"},{"FieldName":"Checker","FieldValue":""},{"FieldName":"CheckedAt","FieldValue":""}],"bNewDocumentUpdate":false}
 ```
 
-**3. Nowy Condition na samym dole**, poza wszystkimi gałęziami True/False. Nazwa: `Check NR16 sign-off`. Lewa strona (fx), prawa fx `true`:
+**3. Nowy Condition na samym dole**, pod „Check NR16 sign-off”. Nazwa: `Check NR16 removed`. Lewa strona (fx), **is equal to**, prawa fx `true`:
 ```
-and(equals(triggerBody()?['NotReceived16'], true), empty(triggerBody()?['NR16By']))
+and(not(equals(triggerBody()?['NotReceived16'], true)), not(empty(triggerBody()?['NR16By'])))
 ```
-W gałęzi **True** dodaj **Update item** o nazwie `Sign NR16` (ta sama lista), tylko z tymi polami, wszystkie przez fx:
-- Id: `triggerBody()?['ID']`
-- Funds-No: `triggerBody()?['Title']`
-- NR16By: `triggerBody()?['Editor']?['DisplayName']`
-- NR16At: `utcNow()`
+W gałęzi **True** dodaj **Send an HTTP request to SharePoint** o nazwie `Clear NR16`:
+- Site Address: BSO FA
+- Method: `POST`
+- Uri: `_api/web/lists/GetByTitle('ATG Checklist T9')/items(@{triggerBody()?['ID']})/ValidateUpdateListItem`
+- Headers: `Content-Type` | `application/json;odata=nometadata`
+- Body (zwykły tekst):
+```
+{"formValues":[{"FieldName":"NR16By","FieldValue":""},{"FieldName":"NR16At","FieldValue":""}],"bNewDocumentUpdate":false}
+```
+Szybciej: na **Clear Doer** kliknij ⋮ → **Copy action**, wklej ją w True, zmień nazwę i Body.
 
-**4. Save i test:** w widoku To book zaznacz **NotReceived16** na jednym starym wierszu z listopada. Po chwili w NR16By powinno pojawić się Twoje nazwisko, a Doer ma zostać pusty.
+**4. Save i test** na jednym starym wierszu z To book. Po każdym kroku odczekaj ok. 2 minuty i odśwież listę:
 
-Jeśli któregoś Condition nie masz albo nazywa się inaczej, zanim coś zmienisz, wyślij mi zdjęcie całego flow. Po udanym teście zrobimy część B: czyszczenie podpisów po odznaczeniu.
+| Co robisz | Co powinno się stać |
+| --- | --- |
+| zaznacz NotReceived16 | NR16By = Ty, Stage `To check - not received` |
+| zaznacz Booked | Doer = Ty, Stage `To check - booked` |
+| zaznacz Checked | flow cofa ptaszek i dopisuje komentarz, bo Checker musi być inną osobą |
+| odznacz Booked | Doer pusty, Stage `To check - not received` |
+| odznacz NotReceived16 | NR16By pusty, Stage `To book` |
+
+Daj znać, jak poszło. Potem zostanie krótki test Checkera z kimś z zespołu.
